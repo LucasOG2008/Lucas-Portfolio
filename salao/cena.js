@@ -75,8 +75,11 @@ export async function iniciar(com3d) {
   let W = 0, H = 0;
   function tamanho() { if (mPilha.matches !== pilha) { pilha = mPilha.matches; roteiro(); } cavaletes(); W = tela.clientWidth; H = tela.clientHeight; renderer.setPixelRatio(pr); renderer.setSize(W, H, false); cam.aspect = W / H; cam.fov = W / H < 0.8 ? 62 : W / H < 1.35 ? 60 : 55; if (rt) rt.setSize(W * 0.5 | 0, H * 0.5 | 0); po.uniforms.uPx.value = pr * H / 900; mapear(); sujo = true; }
   let sujo = true, zSombra = null, at0 = true; chave.shadow.autoUpdate = false; const at = { ...paradas.topo[0] }, rato = { x: 0, y: 0, ax: 0, ay: 0 };
+  // olhando para a frente, o que ficou para trás não aparece e não é desenhado; com a câmera virada de lado, aparece
+  const deLado = (o) => Math.abs(o.g) > 0.2;
+  const visiveis = (o) => { const l = deLado(o); for (const q of S.portal) q.visible = l || o.z > -8; portao.lados.forEach(([g]) => g.visible = l || o.z > -12); for (const e of est) { const d = o.z - e.z; e.g.visible = d > -1 && d < 140; } };
   function aplicar(o, bx = 0, by = 0) { cam.position.set(o.x + bx * 0.35, o.y + by * 0.18, o.z); cam.rotation.set(o.i + by * 0.012, o.g - bx * 0.03, 0); cam.setViewOffset(W, H, -o.dx * W, o.dy * H, W, H); cam.updateMatrixWorld();
-    const c = Math.round(o.z / 2) * 2; chave.target.position.set(0, 0, c - 14); chave.position.set(-11, 34, c + 6); chave.target.updateMatrixWorld(); S.B.atualiza(o.z); if (sombra && (c !== zSombra || at0)) { zSombra = c; chave.shadow.needsUpdate = true; } }
+    const c = Math.round(o.z / 2) * 2; chave.target.position.set(0, 0, c - 14); chave.position.set(-11, 34, c + 6); chave.target.updateMatrixWorld(); S.B.atualiza(o.z, deLado(o) ? 400 : 16); if (sombra && (c !== zSombra || at0)) { zSombra = c; chave.shadow.needsUpdate = true; } }
   function desenhar() { renderer.info.reset(); if (rt && at.z > FIM) refletir(); renderer.render(cena, cam); }
   addEventListener('resize', tamanho); new ResizeObserver(() => { mapear(); sujo = true; }).observe($('main'));
 
@@ -88,7 +91,7 @@ export async function iniciar(com3d) {
   portao.abre(calmo ? 1.3 : 0);
   if (calmo) { est.forEach((e) => abrePano(e, 1)); abrePano(final, 1); esc.atualiza(1, 0, 9); }
   const quadroParado = () => { const o = alvoInicial(); Object.assign(at, o); const m = noScroll(scrollY); // câmera pula para a parada mais próxima
-    const p = paradas[m.id]; Object.assign(at, p[0]); U.uTempo.value = 3; giraArmilar(2); for (const q of S.portal) q.visible = at.z > -8; portao.lados.forEach(([g]) => g.visible = at.z > -12); aplicar(at); desenhar(); };
+    const p = paradas[m.id]; Object.assign(at, p[0]); U.uTempo.value = 3; giraArmilar(2); visiveis(at); aplicar(at); desenhar(); };
   // site da JF: o quadro alterna as três versões com calma; escolher uma nos botões da placa interrompe a troca
   const bv = $$('.versoes button'); let versao = 0, relogioV = 0, soltaV = !calmo, pedeV = null;
   function mudaVersao(i) { const g = cav?.find((q) => q.userData.mostra); if (!g) return; versao = i; g.userData.mostra(i, calmo || !window.gsap ? 0 : 1.4); bv.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); pedeV?.(); }
@@ -126,11 +129,11 @@ export async function iniciar(com3d) {
     at0 = intro.p < 1; portao.abre((1.3 + 0.26 * THREE.MathUtils.smoothstep(6 - c.z, 0, 7)) * THREE.MathUtils.smoothstep(intro.p, 0.08, 0.86));
     const vz = (c.z - zAnt) / dt; zAnt = c.z; const passo = Math.min(1, Math.abs(vz) / 6); sx += dt * passo * 5; // leve cadência de passos
     const h = Math.sin(sx) * 0.035 * passo; aplicar(c, rato.x, rato.y); cam.position.y += h; cam.updateMatrixWorld();
-    for (const e of est) { const d = c.z - e.z; if (!e.aberto && d < 41 && intro.p > 0.72 + (c.z > 0 && e.z < -20 ? 0.2 : 0)) abrePano(e); const prox = Math.exp(-((d - 1) ** 2) / 14) * Math.min(1, Math.abs(vz) / 8); e.pano.userData.uVento.value += (rato.x * 0.25 - Math.sign(vz) * -prox * 0.9 - e.pano.userData.uVento.value) * dt * 2; e.g.visible = d > -1 && d < 95; }
+    for (const e of est) { const d = c.z - e.z; if (!e.aberto && d < 41 && intro.p > 0.72 + (c.z > 0 && e.z < -20 ? 0.2 : 0)) abrePano(e); const prox = Math.exp(-((d - 1) ** 2) / 14) * Math.min(1, Math.abs(vz) / 8); e.pano.userData.uVento.value += (rato.x * 0.25 - Math.sign(vz) * -prox * 0.9 - e.pano.userData.uVento.value) * dt * 2; }
     if (soltaV && raiz.dataset.em === 'jf') { relogioV += dt; if (relogioV > 5.5) { relogioV = 0; mudaVersao((versao + 1) % 3); } }
     if (!final.aberto && c.z < FIM + 36) abrePano(final); tr.chama.scale.y = 1; tr.chama.material.color.setRGB(1.5, 1.0 + Math.sin(t * 9) * 0.06, 0.36);
     if (c.z < FIM + 56) { giraArmilar(t); espEsc = Math.min(3, espEsc + (c.z < FIM + 42 ? dt * 1.1 : 0)); esc.atualiza(dt, t, espEsc); }
-    for (const q of S.portal) q.visible = c.z > -8; portao.lados.forEach(([g]) => g.visible = c.z > -12);
+    visiveis(c);
     desenhar();
     // qualidade adaptável: baixa a resolução antes de perder fluidez
     if (intro.p >= 1 && bruto < 200) { soma += bruto; if (++cont === 50) { const m = soma / cont; soma = cont = 0; if (m > 21 && nivel < 3) { nivel++; if (nivel === 3 && rt) { U.uTemReflexo.value = 0; rt.dispose(); rt = null; } else pr = Math.max(cel ? 0.9 : 1, pr * 0.8); tamanho(); } } }

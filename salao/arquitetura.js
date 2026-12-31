@@ -109,7 +109,7 @@ export class Baias { // instâncias por baia; some o que ficou para trás
     const m = new THREE.InstancedMesh(geo, mat, mats.length); m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = recebe; if (camada) m.layers.set(camada);
     const o = mats.map((x) => ({ x, z: x.elements[14] })).sort((a, b) => b.z - a.z); this.l.push([m, o]); grupo.add(m); return m;
   }
-  atualiza(z, tras = 16) { const k = Math.round(z / 4); if (k === this.ult) return; this.ult = k; for (const [m, o] of this.l) { let n = 0; for (const { x, z: q } of o) if (q < z + tras) m.setMatrixAt(n++, x); m.count = n; m.instanceMatrix.needsUpdate = true; } }
+  atualiza(z, tras = 16) { const k = Math.round(z / 4) + tras * 1000; if (k === this.ult) return; this.ult = k; for (const [m, o] of this.l) { let n = 0; for (const { x, z: q } of o) if (q < z + tras) m.setMatrixAt(n++, x); m.count = n; m.instanceMatrix.needsUpdate = true; } }
 }
 export const M = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), V(sx, sy, sz));
 
